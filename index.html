@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Eventosphere | Enterprise Event Operations Dashboard</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Custom Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Ambient background glow blobs -->
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+  <div class="bg-glow bg-glow-3"></div>
+
+  <!-- Loading Overlay -->
+  <div id="loading-overlay" class="loading-overlay hidden">
+    <div class="spinner-box">
+      <div class="spinner"></div>
+      <p id="loading-text">Synchronizing with secure cloud database...</p>
+      <span class="database-subtext">SSL Encryption Active &bull; REST API v2.4</span>
+    </div>
+  </div>
+
+  <!-- Notification Toast -->
+  <div id="toast" class="toast hidden">
+    <i class="fa-solid fa-circle-info" id="toast-icon"></i>
+    <span id="toast-message">Secure Sync completed.</span>
+  </div>
+
+  <!-- Main Container -->
+  <div id="app-root">
+
+    <!-- 1. AUTHENTICATION GATEWAY (LOGIN & REGISTER) -->
+    <section id="auth-page" class="view-section active">
+      <div class="auth-wrapper">
+        <div class="auth-header-brand">
+          <div class="logo">
+            <i class="fa-solid fa-wand-magic-sparkles logo-icon"></i>
+            <span>Eventosphere</span>
+          </div>
+          <p>Enterprise Management & Operational Logistics Suite</p>
+        </div>
+
+        <div class="auth-card glass-panel">
+          <div class="auth-tabs">
+            <button id="auth-tab-login" class="auth-tabactive" onclick="toggleAuthMode('login')">Sign In</button>
+            <button id="auth-tab-register" class="" onclick="toggleAuthMode('register')">Create Account</button>
+          </div>
+
+          <!-- Login Form -->
+          <form id="login-form" class="auth-form" onsubmit="handleAuthSubmit(event, 'login')">
+            <div class="form-group">
+              <label for="login-email">Enterprise Email</label>
+              <div class="input-with-icon">
+                <i class="fa-solid fa-envelope"></i>
+                <input type="email" id="login-email" required placeholder="name@college.edu">
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="login-password">Security Password</label>
+              <div class="input-with-icon">
+                <i class="fa-solid fa-lock"></i>
+                <input type="password" id="login-password" required placeholder="••••••••">
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">
+              <i class="fa-solid fa-shield-halved"></i> Authenticate Session
+            </button>
+          </form>
+
+          <!-- Register Form -->
+          <form id="register-form" class="auth-form hidden" onsubmit="handleAuthSubmit(event, 'register')">
+            <div class="form-group">
+              <label for="reg-name">Full Name</label>
+              <div class="input-with-icon">
+                <i class="fa-solid fa-user"></i>
+                <input type="text" id="reg-name" placeholder="Alex Rivera">
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="reg-email">Ecosystem Email</label>
+              <div class="input-with-icon">
+                <i class="fa-solid fa-envelope"></i>
+                <input type="email" id="reg-email" placeholder="name@college.edu">
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="reg-role">System Roster Persona</label>
+              <div class="input-with-icon">
+                <i class="fa-solid fa-user-gear"></i>
+                <select id="reg-role">
+                  <option value="organizer">Event Organizer (Planner/Admin)</option>
+                  <option value="volunteer">Student Volunteer (Roster Crew)</option>
+                  <option value="sponsor">Corporate Sponsor (Funding Partner)</option>
+                  <option value="participant">Attendee Participant (Visitor)</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="reg-password">Roster Password</label>
+              <div class="input-with-icon">
+                <i class="fa-solid fa-lock"></i>
+                <input type="password" id="reg-password" placeholder="••••••••">
+              </div>
+            </div>
+            <button type="submit" class="btn btn-accent btn-block">
+              <i class="fa-solid fa-user-plus"></i> Initialize Account
+            </button>
+          </form>
+
+          <!-- Quick Access Credentials for Dev/Testing -->
+          <div class="quick-access-box">
+            <div class="quick-access-title">Sandbox Quick Authentication (Select Persona)</div>
+            <div class="quick-access-grids">
+              <button class="quick-auth-btn q-org" onclick="triggerQuickAuth('organizer')">
+                <i class="fa-solid fa-users-gear"></i> Organizer
+              </button>
+              <button class="quick-auth-btn q-vol" onclick="triggerQuickAuth('volunteer')">
+                <i class="fa-solid fa-hands-helping"></i> Volunteer
+              </button>
+              <button class="quick-auth-btn q-spon" onclick="triggerQuickAuth('sponsor')">
+                <i class="fa-solid fa-handshake-angle"></i> Sponsor
+              </button>
+              <button class="quick-auth-btn q-part" onclick="triggerQuickAuth('participant')">
+                <i class="fa-solid fa-ticket"></i> Participant
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. MAIN APPLICATION CONTENT SHELL -->
+    <section id="dashboard-shell" class="view-section hidden">
+      <div class="dashboard-container">
+        
+        <!-- Sidebar Navigation Panel -->
+        <aside class="dashboard-sidebar">
+          <div class="sidebar-header">
+            <div class="logo">
+              <i class="fa-solid fa-wand-magic-sparkles logo-icon"></i>
+              <span>Eventosphere</span>
+            </div>
+            <div class="role-profile">
+              <div class="role-avatar" id="sidebar-avatar">
+                <i class="fa-solid fa-user"></i>
+              </div>
+              <div class="role-info">
+                <h4 id="sidebar-role-name">Authentication Pending</h4>
+                <p id="sidebar-role-title">Roster Role</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Roster navigation menu -->
+          <nav class="sidebar-nav" id="sidebar-menu">
+            <!-- Populated dynamically via JS -->
+          </nav>
+
+          <!-- Sidebar Footer Details -->
+          <div class="sidebar-footer">
+            <div class="database-status-box">
+              <div class="db-indicator">
+                <span class="pulse-dot"></span>
+                <span>Production Mode (SQLite Sync)</span>
+              </div>
+              <p>Simulated Latency: <span id="db-latency-display">42ms</span></p>
+            </div>
+            <button class="btn btn-danger btn-block btn-sm" onclick="handleLogout()">
+              <i class="fa-solid fa-power-off"></i> Secure Session Logout
+            </button>
+          </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="dashboard-content">
+          <!-- Workspace Header -->
+          <header class="dashboard-content-header">
+            <div class="header-title-area">
+              <h2 id="dashboard-active-title">Workspace Terminal</h2>
+              <p id="dashboard-active-subtitle">Accessing ecosystem channels...</p>
+            </div>
+            <div class="header-actions">
+              <!-- Live Metrics updates -->
+              <div id="volunteer-xp-bar" class="xp-badge hidden">
+                <i class="fa-solid fa-bolt"></i> <span id="vol-xp-val">0</span> XP
+              </div>
+              <div id="sponsor-budget-info" class="budget-badge hidden">
+                <i class="fa-solid fa-wallet"></i> <span id="spon-budget-val">$0</span> Cap
+              </div>
+              <!-- Real-Time Activity Bell -->
+              <div class="notification-bell" onclick="showLiveActivityModal()">
+                <i class="fa-solid fa-bell"></i>
+                <span class="bell-dot" id="bell-dot-alert"></span>
+              </div>
+            </div>
+          </header>
+
+          <!-- Real-Time Simulation Control Bar -->
+          <div class="simulation-speedbar">
+            <div class="sim-left">
+              <span class="badge-pill">Sync Simulator</span>
+              <span class="sim-meta-item"><i class="fa-solid fa-wave-square"></i> SSE Engine Active</span>
+              <span class="sim-meta-item"><i class="fa-solid fa-user-check"></i> Connected Users: <strong id="sim-active-count">1,348</strong></span>
+            </div>
+            <div class="sim-right">
+              <button class="sim-ctrl-btn btn-success" onclick="triggerSimulateRegistration()">
+                <i class="fa-solid fa-user-plus"></i> Simulate Live Registrant
+              </button>
+              <button class="sim-ctrl-btn btn-secondary-outline" onclick="resetAppData()">
+                <i class="fa-solid fa-trash-can"></i> Reset Sandbox
+              </button>
+            </div>
+          </div>
+
+          <!-- Dynamic Outlet for Dashboard subviews -->
+          <div class="dashboard-view-container" id="dashboard-view-outlet">
+
+            <!-- ==================== ORGANIZER SUBVIEWS ==================== -->
+            <!-- Subview: Organizer Analytics Overview -->
+            <div id="org-overview" class="subview hidden">
+              <div class="metrics-grid">
+                <div class="metric-card">
+                  <div class="metric-icon bg-blue"><i class="fa-solid fa-calendar-check"></i></div>
+                  <div class="metric-details">
+                    <h3>Events Hosted</h3>
+                    <p class="metric-num" id="org-stat-total-events">-</p>
+                  </div>
+                </div>
+                <div class="metric-card">
+                  <div class="metric-icon bg-green"><i class="fa-solid fa-id-card"></i></div>
+                  <div class="metric-details">
+                    <h3>Registrations</h3>
+                    <p class="metric-num" id="org-stat-total-regs">-</p>
+                  </div>
+                </div>
+                <div class="metric-card">
+                  <div class="metric-icon bg-purple"><i class="fa-solid fa-hands-helping"></i></div>
+                  <div class="metric-details">
+                    <h3>Hired Volunteers</h3>
+                    <p class="metric-num" id="org-stat-total-vols">-</p>
+                  </div>
+                </div>
+                <div class="metric-card">
+                  <div class="metric-icon bg-yellow"><i class="fa-solid fa-dollar-sign"></i></div>
+                  <div class="metric-details">
+                    <h3>Sponsor Funds</h3>
+                    <p class="metric-num" id="org-stat-total-funds">-</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Skeleton Layout shown during simulation loading -->
+              <div class="skeleton-layout hidden" id="org-overview-skeleton">
+                <div class="skeleton skeleton-chart"></div>
+                <div class="skeleton skeleton-chart"></div>
+              </div>
+
+              <div class="grid-2col" id="org-overview-charts-wrapper">
+                <div class="glass-panel">
+                  <div class="panel-header">
+                    <h4>Budget Allocation Analytics</h4>
+                    <p>Comparison of event expenditures vs sponsorship backing</p>
+                  </div>
+                  <div class="chart-container">
+                    <canvas id="org-budget-chart"></canvas>
+                  </div>
+                </div>
+
+                <div class="glass-panel">
+                  <div class="panel-header">
+                    <h4>Sponsorship Yields</h4>
+                    <p>Total funds secured per tier (Gold, Silver, Bronze)</p>
+                  </div>
+                  <div class="chart-container">
+                    <canvas id="org-sponsor-chart"></canvas>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Quick List of Recent Events -->
+              <div class="glass-panel margin-top">
+                <div class="panel-header header-with-btn">
+                  <div>
+                    <h4>Event Operation Summary</h4>
+                    <p>Recent events created and active status metrics</p>
+                  </div>
+                  <button class="btn btn-primary btn-sm" onclick="switchSubTab('org-events')">
+                    <i class="fa-solid fa-plus"></i> Host New Event
+                  </button>
+                </div>
+                <div class="table-container">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Event Name</th>
+                        <th>Date</th>
+                        <th>Type</th>
+                        <th>Budget Cap</th>
+                        <th>Volunteers Required</th>
+                        <th>Registrations</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody id="org-overview-events-table">
+                      <!-- Rendered by JS -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- Subview: Organizer Events Creation / List -->
+            <div id="org-events" class="subview hidden">
+              <div class="grid-1-2">
+                <!-- Event Creator Form -->
+                <div class="glass-panel">
+                  <div class="panel-header">
+                    <h4>Host New Event Listing</h4>
+                    <p>Set up registrations, tasks, budget caps, and sponsorship match requirements</p>
+                  </div>
+                  <form id="create-event-form" onsubmit="handleCreateEvent(event)">
+                    <div class="form-group">
+                      <label for="event-title">Event Title</label>
+                      <input type="text" id="event-title" required placeholder="e.g. DevSpace HackNova 2026">
+                    </div>
+                    <div class="form-row">
+                      <div class="form-group">
+                        <label for="event-date">Event Calendar Date</label>
+                        <input type="date" id="event-date" required>
+                      </div>
+                      <div class="form-group">
+                        <label for="event-type">Event Operations Type</label>
+                        <select id="event-type">
+                          <option value="Hackathon">Hackathon</option>
+                          <option value="Workshop">Hands-on Workshop</option>
+                          <option value="Symposium">College Symposium</option>
+                          <option value="Seminar">Special Seminar</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="form-row">
+                      <div class="form-group">
+                        <label for="event-budget">Budget Target Allocation ($)</label>
+                        <input type="number" id="event-budget" required min="100" placeholder="5000">
+                      </div>
+                      <div class="form-group">
+                        <label for="event-volunteers-limit">Staff Roster Cap</label>
+                        <input type="number" id="event-volunteers-limit" required min="1" placeholder="10">
+                      </div>
+                    </div>
+                    <div class="form-group">
+                      <label for="event-industry">Focus Domain Target</label>
+                      <select id="event-industry">
+                        <option value="Technology">Technology & Web3</option>
+                        <option value="Design">UI/UX & Creative Focus</option>
+                        <option value="Business">Entrepreneurship & Incubators</option>
+                        <option value="Healthcare">BioTech & HealthTech</option>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label for="event-desc">Event Pitch & Scope</label>
+                      <textarea id="event-desc" rows="3" placeholder="Brief event scope, rewards, and logistics requirements..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">
+                      <i class="fa-solid fa-plus"></i> Host Event Listing
+                    </button>
+                  </form>
+                </div>
+
+                <!-- Event Directory -->
+                <div class="glass-panel">
+                  <div class="panel-header">
+                    <h4>Hosted Events Directory</h4>
+                    <p>Track metrics, matching profiles, and logistics for active rosters</p>
+                  </div>
+                  <div class="event-cards-list" id="org-events-cards">
+                    <!-- Rendered by JS -->
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Subview: Organizer Registration Management -->
+            <div id="org-registrations" class="subview hidden">
+              <div class="glass-panel">
+                <div class="panel-header header-with-btn">
+                  <div>
+                    <h4>Registrations & Verified Check-in Desk</h4>
+                    <p>Verify registrant tickets and manage system check-in metrics</p>
+                  </div>
+                  <div class="verification-box">
+                    <input type="text" id="scanner-mock-input" placeholder="Ticket Code (e.g. TKT-38291)...">
+                    <button class="btn btn-accent btn-sm" onclick="simulateTicketScan()">
+                      <i class="fa-solid fa-qrcode"></i> Scan Entry Ticket
+                    </button>
+                  </div>
+                </div>
+
+                <div class="table-container">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Participant Name</th>
+                        <th>Email Address</th>
+                        <th>Registered Event</th>
+                        <th>Entry Ticket ID</th>
+                        <th>Pass Tier</th>
+                        <th>Check-in Status</th>
+                        <th>Verification Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="org-registrations-table-body">
+                      <!-- Rendered by JS -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- Subview: Organizer Volunteer Hiring Hub -->
+            <div id="org-volunteers" class="subview hidden">
+              <div class="grid-1-2">
+                <!-- Pending crew applications -->
+                <div class="glass-panel">
+                  <div class="panel-header">
+                    <h4>Volunteer Staff Applications</h4>
+                    <p>Review candidate skill credentials and approve roster enlistment</p>
+                  </div>
+                  <div class="vol-apps-list" id="org-vol-apps-list">
+                    <!-- Rendered by JS -->
+                  </div>
+                </div>
+
+                <!-- Active Staff Directory -->
+                <div class="glass-panel">
+                  <div class="panel-header">
+                    <h4>Ecosystem Logistics Team</h4>
+                    <p>Staff crew members assigned to task rosters</p>
+                  </div>
+                  <div class="table-container">
+                    <table class="data-table">
+                      <thead>
+                        <tr>
+                          <th>Volunteer</th>
+                          <th>Role Duty</th>
+                          <th>Assigned Event</th>
+                          <th>Kanban Progress</th>
+                          <th>Skill Level</th>
+                        </tr>
+                      </thead>
+                      <tbody id="org-vol-staff-table-body">
+                        <!-- Rendered by JS -->
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Subview: Organizer Sponsor Discovery & Packages -->
+            <div id="org-sponsors" class="subview hidden">
+              <div class="glass-panel">
+                <div class="panel-header">
+                  <h4>Sponsorship Compatibility Matcher</h4>
+                  <p>Matches active events with potential corporate sponsors using interest tags and package alignments</p>
+                </div>
+                <div class="table-container">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Corporate Sponsor</th>
+                        <th>Target Industry</th>
+                        <th>Roster Budget Cap</th>
+                        <th>Match Event Target</th>
+                        <th>Compatibility Score</th>
+                        <th>Sponsorship Package</th>
+                        <th>Roster Status</th>
+                        <th>Simulation Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="org-sponsors-match-table">
+                      <!-- Rendered by JS -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- Subview: Organizer Certificate Management -->
+            <div id="org-certificates" class="subview hidden">
+              <div class="grid-1-2">
+                <!-- Template Customizer -->
+                <div class="glass-panel">
+                  <div class="panel-header">
+                    <h4>Certificate Template Customizer</h4>
+                    <p>Configure layouts and headings for issued credentials</p>
+                  </div>
+                  <div class="form-group">
+                    <label for="cert-heading">Certificate Header Title</label>
+                    <input type="text" id="cert-heading" value="Certificate of Excellence">
+                  </div>
+                  <div class="form-group">
+                    <label for="cert-subtext">Achievement Statement</label>
+                    <textarea id="cert-subtext" rows="3">For outstanding performance and display of technical skill during the 2026 college hackathon initiative.</textarea>
+                  </div>
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label for="cert-signatory">Authorized Signatory</label>
+                      <input type="text" id="cert-signatory" value="Dr. Sarah Jenkins, Dean">
+                    </div>
+                    <div class="form-group">
+                      <label for="cert-org">Issuing Organization</label>
+                      <input type="text" id="cert-org" value="Eventosphere Academic Board">
+                    </div>
+                  </div>
+                  <div class="cert-preview-card">
+                    <div class="cert-preview-badge"><i class="fa-solid fa-award"></i> Live Preview</div>
+                    <canvas id="cert-creator-canvas" width="650" height="400"></canvas>
+                  </div>
+                  <button class="btn btn-primary btn-block" onclick="updateCertCreatorCanvas()">
+                    <i class="fa-solid fa-arrows-rotate"></i> Sync Canvas Preview
+                  </button>
+                </div>
+
+                <!-- Bulk Issuer -->
+                <div class="glass-panel">
+                  <div class="panel-header">
+                    <h4>Batch Issue Verification Credentials</h4>
+                    <p>Bulk stamp verified credentials to checked-in attendees</p>
+                  </div>
+                  <div class="form-group">
+                    <label for="cert-target-event">Target Event Listing</label>
+                    <select id="cert-target-event" onchange="loadParticipantsForCert()">
+                      <!-- Populated by JS -->
+                    </select>
+                  </div>
+                  <div class="panel-action-box">
+                    <button class="btn btn-accent" onclick="bulkIssueCertificates()">
+                      <i class="fa-solid fa-stamp"></i> Bulk Issue to Checked-In Attendees
+                    </button>
+                  </div>
+                  
+                  <div class="table-container margin-top">
+                    <table class="data-table">
+                      <thead>
+                        <tr>
+                          <th>Participant</th>
+                          <th>Event Roster</th>
+                          <th>Desk Checked-In?</th>
+                          <th>Certificate Verification</th>
+                        </tr>
+                      </thead>
+                      <tbody id="cert-participants-table">
+                        <!-- Populated by JS -->
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Subview: Organizer Communication Hub -->
+            <div id="org-communication" class="subview hidden">
+              <div class="grid-1-2">
+                <div class="glass-panel">
+                  <div class="panel-header">
+                    <h4>Broadcast Announcement Bulletin</h4>
+                    <p>Send instant announcements and schedule updates to crew and registrants</p>
+                  </div>
+                  <form id="broadcast-form" onsubmit="handleBroadcast(event)">
+                    <div class="form-group">
+                      <label for="broadcast-target">Broadcast Audience Segment</label>
+                      <select id="broadcast-target">
+                        <option value="all">Everyone Enrolled (Participants & Volunteers)</option>
+                        <option value="participants">Participants Only</option>
+                        <option value="volunteers">Logistics Volunteer Crew Only</option>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label for="broadcast-title">Bulletin Header</label>
+                      <input type="text" id="broadcast-title" required placeholder="e.g. Schedule Update / Stage 3 Venue Changed">
+                    </div>
+                    <div class="form-group">
+                      <label for="broadcast-body">Announcement Details</label>
+                      <textarea id="broadcast-body" rows="6" required placeholder="Provide clear updates, room numbers, and contact channels..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">
+                      <i class="fa-solid fa-paper-plane"></i> Dispatch Global Announcement
+                    </button>
+                  </form>
+                </div>
+
+                <div class="glass-panel">
+                  <div class="panel-header">
+                    <h4>Dispatched Bulletin Archive</h4>
+                    <p>Broadcast history and system logs</p>
+                  </div>
+                  <div class="broadcast-logs" id="broadcast-logs-container">
+                    <!-- Rendered by JS -->
+                  </div>
+                </div>
+              </div>
+            </div>
+
+
+            <!-- ==================== VOLUNTEER SUBVIEWS ==================== -->
+            <!-- Subview: Volunteer Profile & Achievements -->
+            <div id="vol-profile" class="subview hidden">
+              <div class="grid-1-2">
+                <!-- Profile details -->
+                <div class="glass-panel">
+                  <div class="panel-header">
+                    <h4> Roster Profile & Skill tags</h4>
+                    <p>Manage your skills listing and sync credentials to organizers</p>
+                  </div>
+                  <div class="profile-card-edit">
+                    <div class="avatar-large">
+                      <i class="fa-solid fa-user-graduate"></i>
+                    </div>
+                    <div class="form-group">
+                      <label for="vol-name">Full Name</label>
+                      <input type="text" id="vol-name" value="" oninput="saveVolunteerProfile()">
+                    </div>
+                    <div class="form-group">
+                      <label for="vol-skills">My Skill Sets (Comma separated)</label>
+                      <input type="text" id="vol-skills" value="" oninput="saveVolunteerProfile()">
+                    </div>
+                    <div class="xp-progress-container">
+                      <div class="xp-header">
+                        <span id="vol-rank-label">Level 3 Specialist</span>
+                        <span id="vol-xp-label-detailed">- / - XP</span>
+                      </div>
+                      <div class="xp-progress-bar">
+                        <div class="xp-progress-fill" id="vol-xp-progress" style="width: 0%"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Achievements & Badge Wall -->
+                <div class="glass-panel">
+                  <div class="panel-header">
+                    <h4>Accomplishment Badges</h4>
+                    <p>Earn awards by resolving logistics cards on the Kanban board</p>
+                  </div>
+                  <div class="badges-wall" id="vol-badges-wall">
+                    <!-- Dynamic badges -->
+                  </div>
+                </div>
+              </div>
+
+              <!-- My Applications list -->
+              <div class="glass-panel margin-top">
+                <div class="panel-header">
+                  <h4>My Crew Applications</h4>
+                  <p>Check the administrative review status of submitted roster applications</p>
+                </div>
+                <div class="table-container">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Applied Event Roster</th>
+                        <th>Required Roster Role</th>
+                        <th>Skills Showcased</th>
+                        <th>Review Status</th>
+                      </tr>
+                    </thead>
+                    <tbody id="vol-applications-status-body">
+                      <!-- Rendered by JS -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- Subview: Volunteer Kanban Allocator -->
+            <div id="vol-tasks" class="subview hidden">
+              <div class="kanban-header-bar">
+                <div>
+                  <h4>Logistics Kanban Allocator</h4>
+                  <p>Drag and drop tasks between columns. Complete tasks to earn performance scores and XP.</p>
+                </div>
+                <div class="kanban-filter">
+                  <label for="kanban-event-filter">Filter by Event</label>
+                  <select id="kanban-event-filter" onchange="renderKanbanBoard()">
+                    <!-- Populated by JS -->
+                  </select>
+                </div>
+              </div>
+
+              <!-- Kanban Board Container -->
+              <div class="kanban-board">
+                <!-- Column: TO DO -->
+                <div class="kanban-col" id="col-todo" ondragover="allowDrop(event)" ondrop="handleDrop(event, 'todo')">
+                  <div class="kanban-col-header">
+                    <span class="col-title">To Do</span>
+                    <span class="col-count" id="count-todo">0</span>
+                  </div>
+                  <div class="kanban-cards-wrapper" id="tasks-todo">
+                    <!-- JS inserts task cards here -->
+                  </div>
+                </div>
+
+                <!-- Column: IN PROGRESS -->
+                <div class="kanban-col" id="col-progress" ondragover="allowDrop(event)" ondrop="handleDrop(event, 'progress')">
+                  <div class="kanban-col-header">
+                    <span class="col-title">In Progress</span>
+                    <span class="col-count" id="count-progress">0</span>
+                  </div>
+                  <div class="kanban-cards-wrapper" id="tasks-progress">
+                    <!-- JS inserts task cards here -->
+                  </div>
+                </div>
+
+                <!-- Column: IN REVIEW -->
+                <div class="kanban-col" id="col-review" ondragover="allowDrop(event)" ondrop="handleDrop(event, 'review')">
+                  <div class="kanban-col-header">
+                    <span class="col-title">In Review</span>
+                    <span class="col-count" id="count-review">0</span>
+                  </div>
+                  <div class="kanban-cards-wrapper" id="tasks-review">
+                    <!-- JS inserts task cards here -->
+                  </div>
+                </div>
+
+                <!-- Column: COMPLETED -->
+                <div class="kanban-col" id="col-completed" ondragover="allowDrop(event)" ondrop="handleDrop(event, 'completed')">
+                  <div class="kanban-col-header">
+                    <span class="col-title">Completed</span>
+                    <span class="col-count" id="count-completed">0</span>
+                  </div>
+                  <div class="kanban-cards-wrapper" id="tasks-completed">
+                    <!-- JS inserts task cards here -->
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Subview: Volunteer Apply to Events -->
+            <div id="vol-apply" class="subview hidden">
+              <div class="glass-panel">
+                <div class="panel-header">
+                  <h4>Browse Open Roster Recruitment Campaigns</h4>
+                  <p>Apply for support roles inside workshops, college symposia, and technology workshops</p>
+                </div>
+                <div class="vol-browse-grid" id="vol-browse-events-grid">
+                  <!-- Rendered by JS -->
+                </div>
+              </div>
+            </div>
+
+            <!-- Subview: Volunteer Leaderboard -->
+            <div id="vol-leaderboard" class="subview hidden">
+              <div class="grid-1-2">
+                <div class="glass-panel">
+                  <div class="panel-header">
+                    <h4>Active Volunteer Roster Leaderboards</h4>
+                    <p>Global ranking based on XP and validated task completions</p>
+                  </div>
+                  <div class="table-container">
+                    <table class="data-table">
+                      <thead>
+                        <tr>
+                          <th>Rank</th>
+                          <th>Volunteer Name</th>
+                          <th>Completed Duties</th>
+                          <th>Experience Score</th>
+                          <th>Activity Tier</th>
+                        </tr>
+                      </thead>
+                      <tbody id="vol-leaderboard-body">
+                        <!-- Populated by JS -->
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div class="glass-panel">
+                  <div class="panel-header">
+                    <h4>How XP & Scores are Computed</h4>
+                    <p>Contribute to event operations to level up your volunteer resume</p>
+                  </div>
+                  <div class="info-block">
+                    <div class="info-step">
+                      <div class="step-num">01</div>
+                      <div class="step-content">
+                        <h5>Apply & Join Staff</h5>
+                        <p>Apply to any active event listing. Once approved, you are automatically assigned to the event's roster.</p>
+                      </div>
+                    </div>
+                    <div class="info-step">
+                      <div class="step-num">02</div>
+                      <div class="step-content">
+                        <h5>Execute Kanban Tasks</h5>
+                        <p>Drag and drop tasks on the Kanban board. Moving items to "In Progress" and "In Review" flags organizers, and "Completed" rewards you +50 XP.</p>
+                      </div>
+                    </div>
+                    <div class="info-step">
+                      <div class="step-num">03</div>
+                      <div class="step-content">
+                        <h5>Earn Badges & Certifications</h5>
+                        <p>Complete a critical set of event tasks to unlock digital badges (e.g. Code Ninja, Event Master) which sync directly to your volunteer resume.</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+
+            <!-- ==================== SPONSOR SUBVIEWS ==================== -->
+            <!-- Subview: Sponsor Marketplace & Profiles -->
+            <div id="spon-profile" class="subview hidden">
+              <div class="grid-1-2">
+                <!-- Profile Settings -->
+                <div class="glass-panel">
+                  <div class="panel-header">
+                    <h4>Corporate Profile Details</h4>
+                    <p>Define your funding capacities, industry targets, and marketing metrics</p>
+                  </div>
+                  <form id="spon-profile-form" onsubmit="saveSponsorProfile(event)">
+                    <div class="form-group">
+                      <label for="spon-company-name">Company Name</label>
+                      <input type="text" id="spon-company-name" value="" required>
+                    </div>
+                    <div class="form-group">
+                      <label for="spon-industry">Target Sponsorship Industry</label>
+                      <select id="spon-industry">
+                        <option value="Technology">Technology & Web3</option>
+                        <option value="Design">UI/UX & Creative Focus</option>
+                        <option value="Business">Entrepreneurship & Incubators</option>
+                        <option value="Healthcare">BioTech & HealthTech</option>
+                      </select>
+                    </div>
+                    <div class="form-row">
+                      <div class="form-group">
+                        <label for="spon-budget-cap">Max Budget Cap ($)</label>
+                        <input type="number" id="spon-budget-cap" value="" min="500" required>
+                      </div>
+                      <div class="form-group">
+                        <label for="spon-represent">Primary Representative</label>
+                        <input type="text" id="spon-represent" value="" required>
+                      </div>
+                    </div>
+                    <div class="form-group">
+                      <label for="spon-goals">Core Brand Goals</label>
+                      <input type="text" id="spon-goals" value="" placeholder="e.g. Brand exposure, hiring developers">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">
+                      <i class="fa-solid fa-floppy-disk"></i> Save & Recalculate Matches
+                    </button>
+                  </form>
+                </div>
+
+                <!-- Event Compatibility Matching Algorithm -->
+                <div class="glass-panel">
+                  <div class="panel-header">
+                    <h4>Dynamic Sponsorship Compatibility Matcher</h4>
+                    <p>Our algorithm ranks active college events based on target industry alignment, event budgets, and audience size matches.</p>
+                  </div>
+                  <div class="matching-results-list" id="spon-matching-results">
+                    <!-- Populated by JS -->
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Subview: Sponsor Bookings -->
+            <div id="spon-bookings" class="subview hidden">
+              <div class="glass-panel">
+                <div class="panel-header">
+                  <h4>Active Sponsorship Tiers Booked</h4>
+                  <p>Overview of event sponsorships confirmed, packages, and agreement receipts</p>
+                </div>
+                <div class="table-container">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Sponsored Event</th>
+                        <th>Event Date</th>
+                        <th>Booked Package Tier</th>
+                        <th>Funding Committed</th>
+                        <th>Roster Status</th>
+                        <th>Communication</th>
+                      </tr>
+                    </thead>
+                    <tbody id="spon-bookings-table-body">
+                      <!-- Rendered by JS -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- Subview: Sponsor ROI Tracker -->
+            <div id="spon-roi" class="subview hidden">
+              <div class="metrics-grid">
+                <div class="metric-card">
+                  <div class="metric-icon bg-blue"><i class="fa-solid fa-chart-line"></i></div>
+                  <div class="metric-details">
+                    <h3>Projected Brand Reach</h3>
+                    <p class="metric-num" id="spon-roi-reach">-</p>
+                  </div>
+                </div>
+                <div class="metric-card">
+                  <div class="metric-icon bg-green"><i class="fa-solid fa-address-book"></i></div>
+                  <div class="metric-details">
+                    <h3>Developer Leads Acquired</h3>
+                    <p class="metric-num" id="spon-roi-leads">-</p>
+                  </div>
+                </div>
+                <div class="metric-card">
+                  <div class="metric-icon bg-purple"><i class="fa-solid fa-share-nodes"></i></div>
+                  <div class="metric-details">
+                    <h3>Recruiting Conversions</h3>
+                    <p class="metric-num" id="spon-roi-converts">-</p>
+                  </div>
+                </div>
+                <div class="metric-card">
+                  <div class="metric-icon bg-yellow"><i class="fa-solid fa-bullseye"></i></div>
+                  <div class="metric-details">
+                    <h3>Estimated Marketing ROI</h3>
+                    <p class="metric-num" id="spon-roi-percent">-</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid-2col">
+                <div class="glass-panel">
+                  <div class="panel-header">
+                    <h4>Brand Impression Growth</h4>
+                    <p>Growth in brand impressions across hosted hackathons/seminars</p>
+                  </div>
+                  <div class="chart-container">
+                    <canvas id="spon-roi-chart"></canvas>
+                  </div>
+                </div>
+
+                <div class="glass-panel">
+                  <div class="panel-header">
+                    <h4>Applicant Interest Funnel</h4>
+                    <p>Students expressing interest in sponsor internship/job postings</p>
+                  </div>
+                  <div class="chart-container">
+                    <canvas id="spon-funnel-chart"></canvas>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Subview: Sponsor Communication Chat -->
+            <div id="spon-messages" class="subview hidden">
+              <div class="glass-panel chat-container-panel">
+                <div class="panel-header">
+                  <h4>Organizer Chat Portal</h4>
+                  <p>Discuss booth logistics, logo placement, and keynote speaking slots directly with Event Planners</p>
+                </div>
+                <div class="chat-system">
+                  <div class="chat-sidebar">
+                    <div class="chat-contacts" id="chat-contacts-list">
+                      <!-- Rendered by JS -->
+                    </div>
+                  </div>
+                  <div class="chat-area">
+                    <div class="chat-header-banner" id="chat-active-contact-name">
+                      Select a contact to begin messaging
+                    </div>
+                    <div class="chat-messages-log" id="chat-messages-box">
+                      <!-- Simulated messages -->
+                      <div class="chat-placeholder">
+                        <i class="fa-regular fa-comments"></i>
+                        <p>No conversation selected</p>
+                      </div>
+                    </div>
+                    <form class="chat-input-bar" id="chat-send-form" onsubmit="handleSendChatMessage(event)">
+                      <input type="text" id="chat-msg-input" placeholder="Type message..." disabled>
+                      <button type="submit" class="btn btn-accent btn-sm" id="chat-send-btn" disabled>
+                        <i class="fa-solid fa-paper-plane"></i>
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+
+            <!-- ==================== PARTICIPANT SUBVIEWS ==================== -->
+            <!-- Subview: Participant Browse Events -->
+            <div id="part-browse" class="subview hidden">
+              <div class="glass-panel">
+                <div class="panel-header">
+                  <h4>Discover Live Hackathons, Workshops & Events</h4>
+                  <p>Register, secure tickets, and review schedules</p>
+                </div>
+                <div class="part-event-grid" id="part-events-grid">
+                  <!-- Rendered by JS -->
+                </div>
+              </div>
+            </div>
+
+            <!-- Subview: Participant Tickets & QR Code -->
+            <div id="part-tickets" class="subview hidden">
+              <div class="glass-panel">
+                <div class="panel-header">
+                  <h4>My Purchased Tickets & QR Passes</h4>
+                  <p>Show these tickets at the registration desk for verification and badge printing</p>
+                </div>
+                <div class="tickets-flex-container" id="part-tickets-container">
+                  <!-- Rendered by JS -->
+                </div>
+              </div>
+            </div>
+
+            <!-- Subview: Participant Networking Hub -->
+            <div id="part-networking" class="subview hidden">
+              <div class="grid-1-2">
+                <div class="glass-panel">
+                  <div class="panel-header">
+                    <h4>Participant Matchmaker</h4>
+                    <p>Connect with other students sharing common skillsets and interests to form teams</p>
+                  </div>
+                  <div class="networking-cards-grid" id="part-networking-grid">
+                    <!-- Rendered by JS -->
+                  </div>
+                </div>
+
+                <div class="glass-panel">
+                  <div class="panel-header">
+                    <h4>My Connected Peer Network</h4>
+                    <p>Keep track of contacts and teams established during events</p>
+                  </div>
+                  <ul class="connects-list" id="part-connects-list">
+                    <!-- Rendered by JS -->
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            <!-- Subview: Participant Certificates -->
+            <div id="part-certificates" class="subview hidden">
+              <div class="glass-panel">
+                <div class="panel-header">
+                  <h4>My Digital Credentials Ledger</h4>
+                  <p>View and download verified certificates for events you registered and attended</p>
+                </div>
+                <div class="certificates-grid" id="part-certs-grid">
+                  <!-- Rendered by JS -->
+                </div>
+              </div>
+            </div>
+
+            <!-- Subview: Participant Updates & Feedback -->
+            <div id="part-updates" class="subview hidden">
+              <div class="grid-1-2">
+                <!-- Notifications/Updates -->
+                <div class="glass-panel">
+                  <div class="panel-header">
+                    <h4>Organizer Alerts Feed</h4>
+                    <p>Live announcements and broadcast bulletins</p>
+                  </div>
+                  <div class="alerts-feed" id="part-alerts-feed">
+                    <!-- Rendered by JS -->
+                  </div>
+                </div>
+
+                <!-- Feedback Form -->
+                <div class="glass-panel">
+                  <div class="panel-header">
+                    <h4>Submit Event Feedback</h4>
+                    <p>Help organizers improve by submitting reviews and rating sessions</p>
+                  </div>
+                  <form id="feedback-form" onsubmit="handleFeedbackSubmit(event)">
+                    <div class="form-group">
+                      <label for="feedback-event">Select Attended Event</label>
+                      <select id="feedback-event">
+                        <!-- Rendered by JS -->
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label>Your Overall Rating</label>
+                      <div class="star-rating">
+                        <input type="radio" name="stars" id="star-5" value="5" required><label for="star-5" class="fa-solid fa-star"></label>
+                        <input type="radio" name="stars" id="star-4" value="4"><label for="star-4" class="fa-solid fa-star"></label>
+                        <input type="radio" name="stars" id="star-3" value="3"><label for="star-3" class="fa-solid fa-star"></label>
+                        <input type="radio" name="stars" id="star-2" value="2"><label for="star-2" class="fa-solid fa-star"></label>
+                        <input type="radio" name="stars" id="star-1" value="1"><label for="star-1" class="fa-solid fa-star"></label>
+                      </div>
+                    </div>
+                    <div class="form-group">
+                      <label for="feedback-text">Review Comments</label>
+                      <textarea id="feedback-text" rows="4" placeholder="What did you like? What could be improved?" required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">
+                      <i class="fa-solid fa-paper-plane"></i> Send Feedback
+                    </button>
+                  </form>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </main>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Certificate Zoom Modal -->
+  <div id="cert-modal" class="modal hidden">
+    <div class="modal-overlay" onclick="closeCertModal()"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Digital Credentials Certificate</h3>
+        <button class="modal-close-btn" onclick="closeCertModal()">&times;</button>
+      </div>
+      <div class="modal-body cert-modal-body">
+        <canvas id="modal-cert-canvas" width="1300" height="800"></canvas>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary-outline" onclick="closeCertModal()">Close</button>
+        <button class="btn btn-primary" onclick="downloadModalCert()"><i class="fa-solid fa-download"></i> Download High-Res PNG</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Real-Time Activity Log Modal (System Alerts) -->
+  <div id="activity-modal" class="modal hidden">
+    <div class="modal-overlay" onclick="closeActivityModal()"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Ecosystem Live Sync Stream</h3>
+        <button class="modal-close-btn" onclick="closeActivityModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p>Live stream of participant registrations and system sync operations:</p>
+        <div class="activity-log-box" id="activity-log-stream">
+          <!-- Populated in real-time -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" onclick="closeActivityModal()">Close Stream</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Load Qrious and Confetti, then our main JS logic -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

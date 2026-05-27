@@ -1,0 +1,248 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  ORGANIZER
+  VOLUNTEER
+  SPONSOR
+  PARTICIPANT
+  ADMIN
+}
+
+enum TaskStatus {
+  TODO
+  PROGRESS
+  REVIEW
+  COMPLETED
+}
+
+enum Priority {
+  LOW
+  MED
+  HIGH
+}
+
+enum ApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id                String              @id @default(uuid())
+  email             String              @unique
+  passwordHash      String?             // Nullable for OAuth integrations like Clerk
+  role              Role                @default(PARTICIPANT)
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  
+  organizerProfile  OrganizerProfile?
+  volunteerProfile  VolunteerProfile?
+  sponsorProfile    SponsorProfile?
+  participantProfile ParticipantProfile?
+  
+  @@index([email])
+}
+
+model OrganizerProfile {
+  id          String   @id @default(uuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company     String?
+  repName     String
+  bio         String?
+  events      Event[]
+}
+
+model VolunteerProfile {
+  id           String                 @id @default(uuid())
+  userId       String                 @unique
+  user         User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name         String
+  skills       String                 // Comma separated tags
+  xp           Int                    @default(0)
+  level        Int                    @default(1)
+  badges       String[]               @default([])
+  applications VolunteerApplication[]
+  tasks        Task[]
+}
+
+model SponsorProfile {
+  id        String               @id @default(uuid())
+  userId    String               @unique
+  user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company   String
+  industry  String
+  budgetCap Float
+  goals     String
+  bookings  SponsorshipBooking[]
+}
+
+model ParticipantProfile {
+  id      String   @id @default(uuid())
+  userId  String   @unique
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name    String
+  tickets Ticket[]
+}
+
+model Event {
+  id                 String                 @id @default(uuid())
+  title              String
+  date               DateTime
+  type               String                 // e.g. Hackathon, Workshop, Symposium
+  budget             Float
+  spent              Float                  @default(0)
+  volunteersLimit    Int
+  ticketPrice        Float                  @default(0)
+  industry           String
+  description        String
+  rolesNeeded        String[]               // Array of required role titles
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+
+  creatorId          String
+  creator            OrganizerProfile       @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  
+  tickets            Ticket[]
+  applications       VolunteerApplication[]
+  sponsorships       SponsorshipBooking[]
+  tasks              Task[]
+  certificates       Certificate[]
+  broadcasts         Broadcast[]
+  chatMessages       ChatMessage[]
+  feedbacks          Feedback[]
+
+  @@index([creatorId])
+  @@index([date])
+}
+
+model Ticket {
+  id            String             @id @default(uuid())
+  ticketCode    String             @unique // e.g. TKT-38291
+  type          String             // e.g. VIP Pass, General Pass
+  checkedIn     Boolean            @default(false)
+  createdAt     DateTime           @default(now())
+  
+  eventId       String
+  event         Event              @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  
+  participantId String
+  participant   ParticipantProfile @relation(fields: [participantId], references: [id], onDelete: Cascade)
+
+  @@index([eventId])
+  @@index([participantId])
+  @@index([ticketCode])
+}
+
+model VolunteerApplication {
+  id          String            @id @default(uuid())
+  role        String
+  status      ApplicationStatus @default(PENDING)
+  createdAt   DateTime          @default(now())
+
+  volunteerId String
+  volunteer   VolunteerProfile  @relation(fields: [volunteerId], references: [id], onDelete: Cascade)
+  
+  eventId     String
+  event       Event             @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([volunteerId])
+  @@index([eventId])
+}
+
+model Task {
+  id           String            @id @default(uuid())
+  name         String
+  desc         String
+  status       TaskStatus        @default(TODO)
+  priority     Priority          @default(LOW)
+  xp           Int               @default(10)
+  createdAt    DateTime          @default(now())
+
+  eventId      String
+  event        Event             @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  
+  assignedToId String?
+  assignedTo   VolunteerProfile? @relation(fields: [assignedToId], references: [id], onDelete: SetNull)
+
+  @@index([eventId])
+  @@index([assignedToId])
+}
+
+model Certificate {
+  id             String   @id @default(uuid())
+  certId         String   @unique // e.g. CERT-E192837B
+  recipientName  String
+  recipientEmail String
+  issueDate      DateTime @default(now())
+  signatory      String
+  org            String
+  heading        String
+  subtext        String
+  
+  eventId        String
+  event          Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId])
+  @@index([certId])
+}
+
+model SponsorshipBooking {
+  id        String         @id @default(uuid())
+  tier      String         // e.g. Gold, Platinum
+  cost      Float
+  date      DateTime       @default(now())
+
+  sponsorId String
+  sponsor   SponsorProfile @relation(fields: [sponsorId], references: [id], onDelete: Cascade)
+  
+  eventId   String
+  event     Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([sponsorId])
+  @@index([eventId])
+}
+
+model Broadcast {
+  id        String   @id @default(uuid())
+  target    String   // e.g. all, participants, volunteers
+  title     String
+  body      String
+  date      DateTime @default(now())
+
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId])
+}
+
+model ChatMessage {
+  id        String   @id @default(uuid())
+  sender    String   // e.g. organizer, sponsor
+  text      String
+  timestamp DateTime @default(now())
+
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId])
+}
+
+model Feedback {
+  id         String   @id @default(uuid())
+  rating     Int
+  comment    String
+  date       DateTime @default(now())
+
+  eventId    String
+  event      Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId])
+}
